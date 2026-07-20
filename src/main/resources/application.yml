@@ -21,3 +21,9 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+
+  mvc:
+    problemdetails:
+      # Framework-raised failures (validation, malformed body, wrong method) answer in
+      # RFC 9457 form too, so callers see one error shape rather than two.
+      enabled: true
