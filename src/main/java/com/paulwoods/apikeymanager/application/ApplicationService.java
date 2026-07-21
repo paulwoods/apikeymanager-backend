@@ -3,6 +3,8 @@ package com.paulwoods.apikeymanager.application;
 import java.time.Instant;
 import java.util.UUID;
 
+import com.paulwoods.apikeymanager.keyowner.KeyOwnerService;
+
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -14,8 +16,11 @@ public class ApplicationService {
 
 	private final ApplicationRepository applications;
 
-	ApplicationService(ApplicationRepository applications) {
+	private final KeyOwnerService keyOwners;
+
+	ApplicationService(ApplicationRepository applications, KeyOwnerService keyOwners) {
 		this.applications = applications;
+		this.keyOwners = keyOwners;
 	}
 
 	/**
@@ -59,15 +64,25 @@ public class ApplicationService {
 	}
 
 	/**
-	 * Withdraws an Application from use, retaining its history.
+	 * Withdraws an Application from use, retaining its history, and cascades to every
+	 * KeyOwner beneath it in this same transaction (ADR-0003).
 	 *
-	 * <p>Once ApiKey exists this must also revoke every key beneath it, in this same
-	 * transaction, so that verification never has to check the parent chain.
+	 * <p>Cascading on write is what keeps verification a single indexed lookup: no read
+	 * path ever has to join upwards to check whether a parent was withdrawn. The whole
+	 * cascade commits or rolls back together — a partial withdrawal would leave an
+	 * Application alive with some of its owners already gone.
+	 *
+	 * <p>Because revocation is terminal, restoring this Application later will not
+	 * restore what the cascade withdrew.
 	 */
 	@Transactional
 	public void softDelete(UUID id) {
 		Application application = get(id);
-		application.softDelete(Instant.now());
+		Instant withdrawnAt = Instant.now();
+
+		this.keyOwners.withdrawAllForApplication(id, withdrawnAt);
+
+		application.softDelete(withdrawnAt);
 		this.applications.save(application);
 	}
 

@@ -2,6 +2,8 @@ package com.paulwoods.apikeymanager.api;
 
 import com.paulwoods.apikeymanager.application.ApplicationNotFoundException;
 import com.paulwoods.apikeymanager.application.DuplicateApplicationNameException;
+import com.paulwoods.apikeymanager.keyowner.DuplicateKeyOwnerEmailException;
+import com.paulwoods.apikeymanager.keyowner.KeyOwnerNotFoundException;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -29,6 +31,20 @@ class ApiExceptionHandler {
 	ProblemDetail handleDuplicateName(DuplicateApplicationNameException ex) {
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
 		problem.setTitle("Application name already in use");
+		return problem;
+	}
+
+	@ExceptionHandler(KeyOwnerNotFoundException.class)
+	ProblemDetail handleKeyOwnerNotFound(KeyOwnerNotFoundException ex) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+		problem.setTitle("Key owner not found");
+		return problem;
+	}
+
+	@ExceptionHandler(DuplicateKeyOwnerEmailException.class)
+	ProblemDetail handleDuplicateEmail(DuplicateKeyOwnerEmailException ex) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+		problem.setTitle("Key owner already exists");
 		return problem;
 	}
 
