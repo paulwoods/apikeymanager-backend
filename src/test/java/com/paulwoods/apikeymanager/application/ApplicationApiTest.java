@@ -13,6 +13,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -107,6 +108,21 @@ class ApplicationApiTest {
 			.extractingPath("$.content..name")
 			.asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.list(String.class))
 			.containsExactly("Billing");
+	}
+
+	/**
+	 * Pins the PagedModel envelope the frontend decodes. Returning a bare array, or
+	 * letting the wrapper change shape, would break the UI while every other test here
+	 * stayed green.
+	 */
+	@Test
+	void listsInsideAPagedModelEnvelope() {
+		this.applications.save(new Application("Billing"));
+
+		MvcTestResult result = this.mvc.get().uri("/api/applications").exchange();
+
+		assertThat(result).hasStatusOk().bodyJson().extractingPath("$.content[0].name").isEqualTo("Billing");
+		assertThat(result).bodyJson().extractingPath("$.page.totalElements").isEqualTo(1);
 	}
 
 	@Test
