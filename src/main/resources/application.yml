@@ -3,7 +3,8 @@ spring:
     name: apikeymanager-backend
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/apikeymanager
+    # 5433, matching the host port published by compose.yaml in the superproject root.
+    url: jdbc:postgresql://localhost:5433/apikeymanager
     username: apikeymanager
     # Local development only. Matches compose.yaml in the superproject root.
     # Never a real credential — this repository is public.
